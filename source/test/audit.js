@@ -1,0 +1,12 @@
+// 整場巡檢：畫面上每一對靠近的東西，量有沒有穿進去
+window.AUD=(()=>{const log=new Map();let t=0,cnt=0;const G0=()=>{const g=[],face=G.view==='face',tv=G.view==='tv';const add=(n,o,own,tag)=>{o=o.filter(x=>x&&x.visible!==false);if(o.length)g.push({n,o,own,tag})};
+  if(face){add('我:頭',[F.headG.children[0]],'me','h');add('我:身',[F.suit],'me','b');if(G.fd.visible)add('假牙',[G.fd],'fd','p');if(G.fj.visible)add('筊臉',[G.fj],'fj','p');if(F.tisG.grp.visible){add('衛生紙',[F.tisG.m],'tis','p');F.tisG.hs.forEach((a,i)=>{add('我手'+i,[a.hand],'me','x');add('我袖'+i,[a.sl],'me','s')})}}
+  for(const k in G.A){const A=G.A[k];if(!A.root.visible||(face?!A.inF:tv?k!=='go':A.inF||k==='go'))continue;let vis=0;if(!face&&!tv){const p=V3().setFromMatrixPosition(A.head.mesh.matrixWorld);const d=p.distanceTo(G.cam.position);if(d>6)continue;const q=p.clone().project(G.cam);if(Math.abs(q.x)>1.6||Math.abs(q.y)>1.9||q.z>1)continue}
+   add(k+':頭',[A.head.mesh],k,'h');add(k+':身',[A.suit],k,'b');const ar=k==='go'?[G.gR,G.gL]:[...new Set([...Object.values(A.arms),...(G.arm[k]||[])])];for(const a of ar){if(!a||!a.g.visible)continue;const s=a.o.s<0?'右':'左';add(k+':'+s+'手',[a.hand],k,'x');add(k+':'+s+'袖',[a.sl,a.sk],k,'s')}if(!face&&!tv&&G.sits[k]&&G.sits[k].visible)add(k+':坐',[G.sits[k]],k,'t')}
+  if(!face&&!tv){const pr=[['麥',G.st.mic&&G.st.mic.g||G.st.mic],['假牙',G.den],['筊0',G.j[0]],['筊1',G.j[1]],['帽',G.hat],['腿',G.legs],['電視',G.tv],['我背',G.meG]];for(const[n,o]of pr)if(o&&o.isObject3D&&o.visible)add(n,[o],n,'p')}
+  return g};
+ const vis=o=>{let p=o;while(p){if(!p.visible)return false;p=p.parent}return true};
+ const ok=(a,b)=>{ // 本來就接在一起的
+  if(a.own===b.own){const s=a.tag+b.tag;if(/^(hb|bh|bs|sb|xs|sx|sh|hs|bt|tb|st|ts)$/.test(s))return true;return false}return false};
+ return{log,run(dt){t-=dt;if(t>0)return;t=window.AUDT||.4;cnt++;(G.view==='face'?F.scene:G.view==='tv'?G.tvS.scene:G.st.scene).updateMatrixWorld(true);const g=G0().filter(x=>x.o.some(vis));for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){if(ok(g[i],g[j]))continue;const r=PEN.test(g[i].o,g[j].o,{pad:.012});if(r&&r.v>.04&&r.d>2){const k=g[i].n+' × '+g[j].n+' ['+G.view+']',o=log.get(k)||{n:0,v:0,d:0,at:null,when:''};o.n++;if(r.v>o.v){o.v=r.v;o.d=r.d;o.at=r.at;o.when='幕'+S.act+' '+S.prog.toFixed(2)+' '+(G.shotN||'')}log.set(k,o)}}},
+ out(){return cnt+'次\n'+[...log].sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`${k}  n${o.n} ${o.v}cm3 ${o.d}mm @${o.at} ${o.when}`).join('\n')}}})();0
