@@ -2,8 +2,8 @@
 # 用法：python3 source/build.py   要有 fonttools、brotli；改到新的字時還要有 Noto Serif CJK 字型
 import os,re,json,base64,shutil,subprocess,sys,glob
 R=os.path.dirname(os.path.abspath(__file__))+'/'; D=os.path.dirname(R[:-1])+'/'
-html=open(R+'src/index.html',encoding='utf-8').read(); js=['three','film','head','prop','stage','actor','face','audio','ui','core','story','direct','panel','close','main']
-chars=set(html)|set(open(R+'build/lines.json',encoding='utf-8').read())
+html=open(R+'src/index.html',encoding='utf-8').read(); js=['three','film','head','prop','stage','actor','face','audio','ui','core','story','direct','panel','close','camp','drill','acts2','army','main']
+chars=set(html)|set(open(R+'build/lines.json',encoding='utf-8').read())|set(open(R+'build/lines2.json',encoding='utf-8').read())
 for j in js[1:]: chars|=set(open(R+f'src/{j}.js',encoding='utf-8').read())
 chars|=set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz，。！？：；「」、…（）・ ')
 key=''.join(sorted(c for c in chars if ord(c)>31)); kf=R+'build/font.key'; wf=R+'build/font.woff2'

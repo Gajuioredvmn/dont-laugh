@@ -1,0 +1,12 @@
+// 第二關穿模巡檢：臉旁邊的人、場地裡的人和道具，兩兩量重疊
+window.AUD=(()=>{const log=new Map();let t=0,cnt=0;const vis=o=>{let p=o;while(p){if(!p.visible)return false;p=p.parent}return true};
+ const grp=()=>{const F1=[],H=[];const add=(L,n,o,own,tag)=>{o=o.filter(x=>x&&vis(x));if(o.length)L.push({n,o,own,tag})};
+  add(F1,'我:頭',[F.headG.children[0]],'me','h');add(F1,'我:身',[F.suit],'me','b');
+  for(const k in G.A){const A=G.A[k];if(!A.root.visible)continue;const L=A.inF?F1:H;if(!A.inF){const p=V3().setFromMatrixPosition(A.head.mesh.matrixWorld),q=p.clone().project(G.cam);if(p.distanceTo(G.cam.position)>7||Math.abs(q.x)>1.8||Math.abs(q.y)>2.4||q.z>1)continue}
+   if(k==='dog'){add(L,'狗:頭',[A.hg.children[0],A.jaw],'dog','h');add(L,'狗:身',[A.sit,A.run],'dog','b');continue}
+   add(L,k+':頭',[A.head.mesh],k,'h');add(L,k+':身',[A.suit],k,'b');for(const a of G.arm[k]){const s=a.o.s<0?'右':'左';add(L,k+':'+s+'手',[a.hand],k,'x');add(L,k+':'+s+'袖',[a.sl],k,'s')}if(!A.inF)add(L,k+':褲',[G.legs2[k]],k,'l')}
+  if(!G.meH.visible);else{add(H,'我背:頭',[G.meHead],'m2','h');add(H,'我背:身',[G.meH.children[1]],'m2','b');add(H,'我背:褲',[G.meH.children[2]],'m2','l');for(const a of G.meArm)add(H,'我背:手',[a.hand,a.sl],'m2','s')}
+  add(H,'鏡',[G.st.mir.children[0]],'mir','p');add(H,'箱',[G.st.crate.children[0]],'crate','p');add(H,'旗桿',[G.st.pole],'pole','p');if(G.wig.on!=='air')add(H,'假髮',[G.wig.g],G.wig.on,'w');for(const k in G.caps)add(H,k+'帽',[G.caps[k]],k,'w');return[F1,H]};
+ const ok=(a,b)=>{if(a.own===b.own){const s=a.tag+b.tag;if(/^(hb|bh|bs|sb|xs|sx|sh|hs|bl|lb|ls|sl|hw|wh|ww|bw|wb)$/.test(s))return true}if((a.own==='dog'&&b.own==='crate')||(b.own==='dog'&&a.own==='crate'))return a.tag==='b'||b.tag==='b';return false};
+ return{log,run(dt){t-=dt;if(t>0)return;t=window.AUDT||.3;cnt++;F.scene.updateMatrixWorld(true);G.st.scene.updateMatrixWorld(true);const Q=grp();Q.forEach((g,fi)=>{if(fi&&!(G.cur()&&G.cur().live)&&!G.full)return;for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){if(ok(g[i],g[j]))continue;const r=PEN.test(g[i].o,g[j].o,{pad:.012});if(r&&r.v>.04&&r.d>2){const k=g[i].n+' × '+g[j].n+(fi?' [場]':' [臉]'),o=log.get(k)||{n:0,v:0,d:0,at:null,when:''};o.n++;if(r.v>o.v){o.v=r.v;o.d=r.d;o.at=r.at;o.when='幕'+S.act+' '+S.progT.toFixed(2)+' '+(G.shotN||'')}log.set(k,o)}}})},
+ out(){return cnt+'次\n'+[...log].sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`${k}  n${o.n} ${o.v.toFixed(2)}cm³ 深${o.d.toFixed(1)}mm ${o.when}`).join('\n')}}})();

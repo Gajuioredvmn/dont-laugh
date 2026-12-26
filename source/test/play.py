@@ -14,9 +14,15 @@ async def main(out,*steps):
         for s in steps:
             k,_,v=s.partition(':')
             if k=='js': r=await pg.evaluate('v=>{const r=(0,eval)(v);return r&&typeof r==="object"?null:r}',v); (r is not None and print('js>',str(r)[:int(os.environ.get("JL","600"))]))
+            elif k=='wait': await pg.wait_for_function('window.'+v,timeout=120000); r=await pg.evaluate('window.'+v); (r!=1 and print('wait>',r))
             elif k=='file': await pg.add_script_tag(path=v)
             elif k=='act': await pg.evaluate('i=>{document.querySelector("#title").className="";newRun();S.tissue=i>1?1:0;start(i);window.__bot=mkBot({rt:.32,miss:0})}',int(v))
             elif k=='step': print(v,await pg.evaluate(STEP,float(v)))
+            elif k=='run':
+                q=v.split(','); n=int(q[1]) if len(q)>1 else 0
+                for i in range(int(float(q[0])*10)):
+                    await pg.evaluate(STEP,0.1)
+                    if n and i%n==n-1: f=f'{out}.{len(fs)}.jpg'; await pg.screenshot(path=f,type='jpeg',quality=85); fs.append(f)
             elif k=='clip': q=[float(x) for x in v.split(',')]; f=f'{out}.{len(fs)}.jpg'; await pg.screenshot(path=f,type='jpeg',quality=90,clip=dict(x=q[0],y=q[1],width=q[2],height=q[3])); fs.append(f)
             elif k=='shot': f=f'{out}.{len(fs)}.jpg'; await pg.screenshot(path=f,type='jpeg',quality=85); fs.append(f)
             elif k=='tap': x,y=map(float,v.split(',')); await pg.touchscreen.tap(x,y)

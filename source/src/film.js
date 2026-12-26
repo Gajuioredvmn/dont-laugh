@@ -69,15 +69,27 @@ uniform sampler2D uTx;
 #ifdef LMAP
 uniform sampler2D uLm;uniform float uLk;
 #endif
+uniform vec4 uSun; // 大太陽：x=1 開；影子偏藍、亮面偏暖
 `+COL+`
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float shadow(vec3 n){if(uShP.x<.5)return 1.;vec3 s=vS.xyz/vS.w*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.||s.z>1.)return 1.;float a=0.,r=uShP.y;float th=h12(gl_FragCoord.xy)*6.283;vec2 e=vec2(cos(th),sin(th));mat2 m=mat2(e.x,e.y,-e.y,e.x);
  const vec2 k[8]=vec2[8](vec2(-.33,.12),vec2(.31,-.34),vec2(.1,.72),vec2(-.75,-.28),vec2(.76,.3),vec2(-.42,.83),vec2(-.12,-.86),vec2(.62,-.75));for(int i=0;i<8;i++)a+=step(s.z-uShP.z,texture(uSh,s.xy+m*k[i]*r).r);return a*.125;}
+#ifdef CAMO
+float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 camo(vec3 c){const float S=1.05;vec3 q=(floor(c/S)+.5)*S;float j=(h13(q+9.)-.5)*.13;float a=vn3(q*vec3(.105,.15,.12)+3.)+j,b=vn3(q*vec3(.12,.19,.13)+27.)+j,d=vn3(q*vec3(.15,.23,.16)+61.)+j;vec3 k=vec3(.330,.315,.185);k=mix(k,vec3(.125,.180,.075),step(.50,a));k=mix(k,vec3(.165,.100,.050),step(.62,b));k=mix(k,vec3(.034,.040,.028),step(.70,d));vec3 w=fwidth(c)/S;float e=smoothstep(.45,1.6,max(w.x,max(w.y,w.z)));return mix(k,mix(k,vec3(.190,.185,.100),.8),e);}
+#endif
 void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;float id=floor(vM.x+.5),ao=vM.y;vec3 al=vC*vC;float gloss=uSpec.y,rough=uSpec.x,col=uCol,sss=0.;vec3 em=vec3(0);float wet=0.;
 #ifdef TEX
  {vec4 t=texture(uTx,vU);al=t.rgb*t.rgb*uTint;}
 #else
  al*=uTint;
+#endif
+#ifndef SKIN
+#ifdef CAMO
+ if(id<.5)al=camo(CAMO>1?vec3(vU,CAMO==3?40.:7.):vR)*uTint;
+#endif
+ if(id>4.5&&id<5.5)em+=al*1.1;else if(id>5.5&&id<6.5){rough=.16;gloss=.85;}
 #endif
 #ifdef SKIN
  if(id<.5){vec4 a=texture(uA,vU),b=texture(uB,vU);al=a.rgb*a.rgb;sss=1.;
@@ -102,7 +114,7 @@ void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFaci
  vec3 lc=uKc*(dk*uL.x*ka)+vec3(f*uL.y*ao)+uAc*(am*uL.w*ao*ao);
  if(sss>.5){float tr=smoothstep(.0,.35,d)*(1.-smoothstep(.25,.7,d))*sh;lc*=1.+vec3(.30,.02,-.03)*tr;}
 #ifdef LMAP
- {float l=texture(uLm,vU).r;l*=l;lc=vec3(l*uLk)*mix(.55,1.,sh)+vec3(.0);}
+ {float l=texture(uLm,vU).r;l*=l;l*=uLk*mix(mix(.55,.40,uSun.x),1.,sh);lc=vec3(l)*mix(vec3(1.),mix(vec3(.70,.90,1.22),vec3(1.10,1.02,.88),smoothstep(.25,1.1,l)),uSun.x);}
 #endif
  float nh=max(0.,dot(n,H)),nv=max(.02,dot(n,v));float a2=rough*rough;a2*=a2;float D=a2/(3.14*pow(nh*nh*(a2-1.)+1.,2.));float F=.04+.96*pow(1.-max(0.,dot(H,v)),5.);float sp=D*(F*3.2+.30)*gloss*clamp(nl*3.+.3,0.,1.)*mix(.15,1.,sh)*ka*uL.x*.5;sp=min(sp,2.2);
  float rm=pow(1.-nv,3.2)*smoothstep(-.35,.55,dot(n,uRd))*uL.z*ao;float fz=uSpec.z*pow(1.-nv,2.5)*.35*(am+.3)*ao;
@@ -115,11 +127,11 @@ const DF=`precision highp float;out vec4 o;void main(){o=vec4(gl_FragCoord.z,0.,
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),nz=(x,y,z)=>V3(x,y,z).normalize();
 // 一個「鏡頭組」：燈光＋影子
 class Rig{constructor(sz=1024){this.rt=new THREE.WebGLRenderTarget(sz,sz,{format:THREE.RedFormat,type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});this.cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,50);
- this.u={uKd:{value:nz(-.5,.75,.7)},uFd:{value:nz(.9,.1,.5)},uRd:{value:nz(.7,.4,-.8)},uL:{value:new THREE.Vector4(1.7,.22,.8,.3)},uKc:{value:V3(1,1,1)},uAc:{value:V3(1,1,1)},uSh:{value:this.rt.texture},uShP:{value:new THREE.Vector4(1,.006,.004,0)},uSM:{value:new THREE.Matrix4()},uWave:{value:new THREE.Vector4(0,0,0,0)},uWaveS:{value:1},uDim:{value:1},uFog:{value:new THREE.Vector4(0,0,0,0)},uT:{value:0}}}
+ this.u={uKd:{value:nz(-.5,.75,.7)},uFd:{value:nz(.9,.1,.5)},uRd:{value:nz(.7,.4,-.8)},uL:{value:new THREE.Vector4(1.7,.22,.8,.3)},uKc:{value:V3(1,1,1)},uAc:{value:V3(1,1,1)},uSh:{value:this.rt.texture},uShP:{value:new THREE.Vector4(1,.006,.004,0)},uSM:{value:new THREE.Matrix4()},uWave:{value:new THREE.Vector4(0,0,0,0)},uWaveS:{value:1},uDim:{value:1},uSun:{value:new THREE.Vector4()},uFog:{value:new THREE.Vector4(0,0,0,0)},uT:{value:0}}}
  aim(c,r,dist=6){const d=this.u.uKd.value;this.cam.position.copy(c).addScaledVector(d,dist);this.cam.up.set(0,Math.abs(d.y)>.95?0:1,Math.abs(d.y)>.95?1:0);this.cam.lookAt(c);this.cam.left=-r;this.cam.right=r;this.cam.top=r;this.cam.bottom=-r;this.cam.near=.05;this.cam.far=dist*2;this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();this.u.uSM.value.multiplyMatrices(this.cam.projectionMatrix,this.cam.matrixWorldInverse)}
  shadow(R,scene){const old=R.getRenderTarget();const L=[];scene.traverseVisible(o=>{if(o.isMesh){L.push([o,o.material]);if(o.material.depthMat&&!o.noShadow)o.material=o.material.depthMat;else o.visible=false,L[L.length-1].push(1)}});R.setRenderTarget(this.rt);const cc=new THREE.Color();R.getClearColor(cc);const ca=R.getClearAlpha();R.setClearColor(0xffffff,1);R.clear(true,true,false);const sc=R.getScissorTest();R.setScissorTest(false);R.render(scene,this.cam);R.setScissorTest(sc);for(const[o,m,h]of L){o.material=m;if(h)o.visible=true}R.setClearColor(cc,ca);R.setRenderTarget(old)}}
-function mat(rig,o={}){const def={};if(o.morph)def.MORPH=1;if(o.skin)def.SKIN=1;if(o.bend)def.BEND=1;if(o.tex)def.TEX=1;if(o.lmap)def.LMAP=1;if(o.inst)def.INST=1;
- const own={uCol:{value:o.col||0},uTint:{value:V3(...(o.tint||[1,1,1]))},uAlpha:{value:1},uSpec:{value:new THREE.Vector4(o.rough??.55,o.gloss??.12,o.fuzz??0,o.metal??0)}};
+function mat(rig,o={}){const def={};if(o.morph)def.MORPH=1;if(o.skin)def.SKIN=1;if(o.bend)def.BEND=1;if(o.tex)def.TEX=1;if(o.lmap)def.LMAP=1;if(o.inst)def.INST=1;if(o.camo)def.CAMO=o.camo;
+ const own={uCol:{value:o.col||rig.col||0},uTint:{value:V3(...(o.tint||[1,1,1]))},uAlpha:{value:1},uSpec:{value:new THREE.Vector4(o.rough??.55,o.gloss??.12,o.fuzz??0,o.metal??0)}};
  if(o.morph)Object.assign(own,{uMo:{value:o.morph},uMw:{value:Array.from({length:NM},()=>new THREE.Vector2())},uMi:{value:new Int32Array(NM)},uMn:{value:0},uMv:{value:0},uHideT:{value:0},uCut:{value:99},uBigT:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHd:{value:Array.from({length:10},()=>new THREE.Vector4())},uLump:{value:new THREE.Vector4()},uBul:{value:[new THREE.Vector4(),new THREE.Vector4()]},uNk:{value:new THREE.Vector4(0,1,0,0)}});
  if(o.bend)Object.assign(own,{uBend:{value:new THREE.Vector4(-30,0,0,14)},uTwist:{value:new THREE.Vector4()}});
  if(o.skin)Object.assign(own,{uA:{value:o.skin[0]},uB:{value:o.skin[1]},uWr:{value:new THREE.Vector4()},uGlow:{value:V3(1.9,.62,.10)},uGaze:{value:new THREE.Vector4()},uEyeC:{value:[new THREE.Vector4(),new THREE.Vector4()]},uTear:{value:new THREE.Vector4()},uFlush:{value:0},uIris:{value:V3(...(o.iris||[.045,.024,.014]))},uEyeR:{value:o.eyeR||.50},uSweat:{value:0},uGp:{value:new THREE.Vector4(o.bump||.0016,16,0,0)},uNc:{value:new THREE.Vector4(...(o.neck||[0,0,0,0]))}});
